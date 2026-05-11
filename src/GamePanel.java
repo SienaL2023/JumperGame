@@ -13,6 +13,10 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener{
     private Timer timer;
     private Player player;
     private ArrayList<Platform> platforms;
+    private ArrayList<Enemy> enemies;
+    private boolean gameOver = false;
+    private int yTraveled = 0;
+
 
 
     private final int PANEL_WIDTH = 400;
@@ -22,6 +26,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener{
         addKeyListener(this);
         player = new Player(PANEL_WIDTH/2 - 20, PANEL_HEIGHT - 100); // sets the player
         platforms = new ArrayList<>();
+        enemies = new ArrayList<>();
         initPlatforms(); 
         timer = new Timer(15, this);
     }
@@ -47,11 +52,12 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener{
         int y1 = 0;
         int y2 = increment;
         for (int i = 0; i < 11; i++) {
-            int numY = rand.nextInt(y1, y2);
-            y1 += increment;
-            y2 += increment;
-            int numX = rand.nextInt(PANEL_WIDTH - 60);
-            platforms.add(new Platform(numX,numY));
+            // int numY = rand.nextInt(y1, y2);
+            // y1 += increment;
+            // y2 += increment;
+            int y = PANEL_HEIGHT - i * 60;
+            int x = rand.nextInt(PANEL_WIDTH - 60);
+            platforms.add(new Platform(x,y));
         }
 
     }
@@ -61,6 +67,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener{
         // perform a jump
         if(player.dy > 0){
             for(Platform p :platforms){
+                // if player intersects with platform coordinates
                 if (player.getBounds().intersects(p.getBounds())){
                 player.jump();
                 }
@@ -89,8 +96,11 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener{
 
         // PART 1:
 
+
         Random rand = new Random();
         if(player.y < PANEL_HEIGHT/2){
+            yTraveled += PANEL_HEIGHT/2;
+            // change in player position
             int dy = PANEL_HEIGHT/2 - player.y;
             player.y = PANEL_HEIGHT/2;
             
@@ -100,16 +110,51 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener{
         // PART 2:
             // removes all platforms that are off screen
             platforms.removeIf(p -> p.y > PANEL_HEIGHT);
+            // whenever there are less then 10 platforms add more panels
             while(platforms.size() < 10){
-                int x = rand.nextInt(340);
+                int x = rand.nextInt(PANEL_WIDTH-60);
 
-                platforms.add(new Platform(x, 60));
+                int y = rand.nextInt(50);
+                platforms.add(new Platform(x, y));
                 
             }
 
+            // occaionaslly spawn enemies
+            int willEnemyShow = rand.nextInt(100);
+            if(willEnemyShow < 3){
+                int x = rand.nextInt(PANEL_WIDTH-40);
+                enemies.add(new Enemy(x,-20));
+            }
         }
 
         
+    }
+
+
+    private void updateEnemies(){
+        for(Enemy en:enemies){
+            en.update();
+        }
+
+        enemies.removeIf(en -> en.y > PANEL_HEIGHT);
+    }
+
+    private void checkEnemyCollision(){
+        // check for collisions,, and update win/lose logic
+        for(Enemy en: enemies){
+            if(player.getBounds().intersects(en.getBounds())){
+                gameOver = true;
+            }
+        }
+    }
+
+    private void checkFallOffScreen(){
+        // Simple check if game is over
+        if(player.y > PANEL_HEIGHT){
+            gameOver = true;
+        }
+        // if lost -> gameOver = true;
+
     }
 
 
@@ -130,10 +175,28 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener{
         player.draw(g);
 
         // platforms:
-        g.setColor(Color.GREEN);
+        g.setColor(Color.GRAY);
         for(Platform p:platforms){
             p.draw(g);
         }
+
+        // draw Game Over
+        if(gameOver){
+            g.setFont(new Font("Arial", Font.BOLD, 42));
+            g.setColor(Color.RED);
+            g.drawString("GAME OVER", 80, PANEL_HEIGHT/2);
+        }
+
+        // draw enemy
+        g.setColor(Color.RED);
+        for(Enemy e: enemies){
+            e.draw(g);
+        }
+
+        // draw score
+        g.setFont(new Font("Arial", Font.BOLD,15));
+        g.setColor(Color.BLACK);
+        g.drawString("Score:" + yTraveled, PANEL_WIDTH - 50, 20);
     }
 
 
@@ -153,10 +216,18 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener{
 
     @Override
     public void actionPerformed(ActionEvent e) {
-        player.update();
-        checkPlatformCollision();
-        updatePlatforms();
-        repaint();
+        
+        if(!gameOver){
+            player.update();
+            checkPlatformCollision();
+            updatePlatforms();
+            updateEnemies();
+            checkFallOffScreen();
+            checkEnemyCollision();
+
+            repaint();
+        }
+        
     }
     
     @Override

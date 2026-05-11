@@ -20,7 +20,7 @@ public class Player {
     int height = 40;
     double dy = 0;  // velocity, will change between grav and jS
     double gravity = .6; // may tweak
-    double jumpStrength = -10; // may tweak
+    double jumpStrength = -11; // may tweak
     int speed = 5; // controls x
     boolean left = false;
     boolean right = false; // moving left or right
