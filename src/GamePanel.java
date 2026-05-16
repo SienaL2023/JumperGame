@@ -16,11 +16,14 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener{
     private ArrayList<Enemy> enemies;
     private boolean gameOver = false;
     private int yTraveled = 0;
+    private int score = 0;
 
 
 
     private final int PANEL_WIDTH = 400;
     private final int PANEL_HEIGHT = 600;
+    private Image backgroundImage = new ImageIcon("assets/background.png").getImage();
+
     public GamePanel(){
         setFocusable(true);
         addKeyListener(this);
@@ -99,11 +102,12 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener{
 
         Random rand = new Random();
         if(player.y < PANEL_HEIGHT/2){
-            yTraveled += PANEL_HEIGHT/2;
+            // yTraveled += PANEL_HEIGHT/2;
             // change in player position
             int dy = PANEL_HEIGHT/2 - player.y;
             player.y = PANEL_HEIGHT/2;
-            
+            yTraveled += dy;  // keeps track of distance traveled for score
+            //System.out.println(yTraveled);
             for(Platform p:platforms){
                 p.y += dy;
             }
@@ -157,11 +161,9 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener{
 
     }
 
-
-
-
-
-
+    private void updateScore(){
+        score = yTraveled;
+    }
 
 
 
@@ -170,12 +172,15 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener{
     @Override
     protected void paintComponent(Graphics g){
         super.paintComponent(g);
-        setBackground(Color.WHITE);
+        // setBackground(Color.WHITE);
+
+        // draw background
+        g.drawImage(backgroundImage, 0, 0, PANEL_WIDTH, PANEL_HEIGHT, null);
 
         player.draw(g);
 
         // platforms:
-        g.setColor(Color.GRAY);
+        // g.setColor(Color.GRAY);
         for(Platform p:platforms){
             p.draw(g);
         }
@@ -196,7 +201,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener{
         // draw score
         g.setFont(new Font("Arial", Font.BOLD,15));
         g.setColor(Color.BLACK);
-        g.drawString("Score:" + yTraveled, PANEL_WIDTH - 50, 20);
+        g.drawString("Score:" + score, 0, 20);
     }
 
 
@@ -219,11 +224,15 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener{
         
         if(!gameOver){
             player.update();
+            for(Platform p: platforms){
+                p.update();  // goes through the array and updates each platform but like random
+            }
             checkPlatformCollision();
             updatePlatforms();
             updateEnemies();
             checkFallOffScreen();
             checkEnemyCollision();
+            updateScore();
 
             repaint();
         }
