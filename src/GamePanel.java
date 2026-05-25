@@ -12,8 +12,10 @@ import javax.swing.*;
 public class GamePanel extends JPanel implements ActionListener, KeyListener{
     private Timer timer;
     private Player player;
+    private Enemy enemy;
     private ArrayList<Platform> platforms;
     private ArrayList<Enemy> enemies;
+    private ArrayList<Bullet> bullets = new ArrayList<>();
     private boolean gameOver = false;
     private int yTraveled = 0;
     private int score = 0;
@@ -66,18 +68,19 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener{
     }
 
     private void checkPlatformCollision(){
-        // everytime player collides with platform
-        // perform a jump
+        // everytime player lands on a platform, perform a jump
         if(player.dy > 0){
-            for(Platform p :platforms){
-                // if player intersects with platform coordinates
-                if (player.getBounds().intersects(p.getBounds())){
-                player.jump();
+            for(int i = 0; i < platforms.size(); i++){
+                Platform p = platforms.get(i);
+                if (player.getBounds().intersects(p.getBounds()) && player.y + player.height - player.dy <= p.y + 10){
+                    player.jump();
+                    if(p.landOn()){
+                        platforms.remove(i);
+                    }
+                    break;
                 }
             }
         }
-        
-        
     }
     private void updatePlatforms(){
         // scroll platform downward indefinitely
@@ -152,6 +155,19 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener{
         }
     }
 
+    private void checkBulletEnemyCollision(){
+        for(int j =  0; j < bullets.size() - 1; j++){
+            for(int i = 0; i < enemies.size() - 1; i++){
+                if(enemies.get(i).getBounds().intersects(bullets.get(j).getBounds())){
+                    enemies.remove(i);
+                    bullets.remove(j);
+                    break;
+                }
+            }
+                
+        }
+    }
+
     private void checkFallOffScreen(){
         // Simple check if game is over
         if(player.y > PANEL_HEIGHT){
@@ -198,6 +214,11 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener{
             e.draw(g);
         }
 
+        // draw bullet
+        for(Bullet b: bullets){
+            b.draw(g);
+        }
+
         // draw score
         g.setFont(new Font("Arial", Font.BOLD,15));
         g.setColor(Color.BLACK);
@@ -209,8 +230,9 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener{
     public void keyPressed(KeyEvent e) {
         if(e.getKeyCode() == KeyEvent.VK_LEFT) player.left = true;
         if(e.getKeyCode() == KeyEvent.VK_RIGHT) player.right = true;
-        // for testing purposes
-        //if(e.getKeyCode() == KeyEvent.VK_SPACE) player.jump();
+        if(e.getKeyCode() == KeyEvent.VK_SPACE){
+            bullets.add( new Bullet(player.x + player.width/2 ,player.y)); // x and y of position of player
+        }
     }
 
     @Override
@@ -227,12 +249,19 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener{
             for(Platform p: platforms){
                 p.update();  // goes through the array and updates each platform but like random
             }
+
+            for (Bullet b : bullets){
+                b.update();
+            }
             checkPlatformCollision();
             updatePlatforms();
+            checkBulletEnemyCollision();
             updateEnemies();
             checkFallOffScreen();
             checkEnemyCollision();
             updateScore();
+            
+
 
             repaint();
         }
